@@ -1,0 +1,30 @@
+{
+  "name": "cucm-blf-manager",
+  "version": "2.0.0",
+  "description": "Unified Cisco CUCM BLF & Speed Dial export and import manager",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "dev": "NODE_ENV=development node --env-file=.env --watch server.js",
+    "start": "NODE_ENV=production node --env-file=.env server.js"
+  },
+  "keywords": [
+    "cisco",
+    "cucm",
+    "axl",
+    "blf",
+    "excel"
+  ],
+  "author": "Sergey Sergeev",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "eta": "^4.6.0",
+    "excel4node": "^1.8.2",
+    "express": "^5.2.1",
+    "express-session": "^1.18.2",
+    "fast-xml-parser": "^5.5.0",
+    "multer": "^2.0.2",
+    "undici": "^8.0.0",
+    "xlsx": "^0.18.5"
+  }
+}

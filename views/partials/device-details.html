@@ -1,0 +1,84 @@
+<!-- views/partials/device-details.html -->
+<!-- Copyright 2026 Sergey Sergeev -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<%
+  const device = it.details || {};
+  const buttons = Array.isArray(device.buttons) ? device.buttons : [];
+  const hasPanelBlf = buttons.some((b) => {
+    const f = String(b.feature || '').toLowerCase();
+    const isBlf = f.includes('busy lamp') || f.includes('blf');
+    const isKem = b.locationKind ? b.locationKind === 'kem' : b.location !== 'Phone' && b.location !== 'Телефон';
+    return isBlf && isKem;
+  });
+%>
+
+<div
+  data-blf-editor
+  data-device-name="<%= device.deviceName %>"
+  data-host="<%= it.selectedHost || '' %>"
+  class="mt-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 overflow-hidden animate-fade-in"
+>
+  <!-- Editor Toolbar -->
+  <div class="px-4 py-3 sm:px-5 border-b border-slate-200 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-slate-50/90 dark:bg-slate-900">
+    <div class="flex items-center gap-2 flex-wrap text-xs text-slate-600 dark:text-slate-300">
+      <% if (device.lineMode) { %>
+        <span class="px-2 py-0.5 text-[11px] font-medium rounded-md bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+          <%= device.lineMode %>
+        </span>
+      <% } %>
+      <% if (device.template) { %>
+        <span>Template: <strong class="font-medium text-slate-800 dark:text-slate-200"><%= device.template %></strong></span>
+      <% } %>
+      <span>• Buttons: <strong class="font-medium text-slate-800 dark:text-slate-200"><%= device.totalButtons || buttons.length %></strong> (BLF: <%= device.totalBlfSlots || 0 %>)</span>
+    </div>
+
+    <!-- Actions: Sort KEM BLF, Excel Import, Proceed to Review -->
+    <div class="flex items-center gap-2 flex-wrap shrink-0">
+      <% if (hasPanelBlf) { %>
+        <button
+          type="button"
+          data-sort-blf="screens"
+          title="Sort KEM modules alphabetically: all Screen 1 slots first, then Screen 2 (base phone buttons stay unchanged)"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-indigo-400 dark:hover:border-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors cursor-pointer"
+        >
+          <span>A→Z Modules (Screen 1 → 2)</span>
+        </button>
+
+        <button
+          type="button"
+          data-sort-blf="sequential"
+          title="Sort KEM modules alphabetically top-to-bottom (base phone buttons stay unchanged)"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-indigo-400 dark:hover:border-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors cursor-pointer"
+        >
+          <span>A→Z Modules (sequential)</span>
+        </button>
+      <% } %>
+
+      <button
+        type="button"
+        data-select-for-import="<%= device.deviceName %>"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/80 transition-colors cursor-pointer"
+      >
+        <span>Upload .xlsx</span>
+      </button>
+
+      <button
+        type="button"
+        data-submit-inline-preview
+        class="hidden inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-400 text-white shadow-xs transition-colors cursor-pointer"
+      >
+        <span>Review →</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Hidden form to POST inline changes into standard Verification / Preview screen -->
+  <form data-inline-preview-form action="/preview-inline" method="POST" class="hidden">
+    <input type="hidden" name="host" value="<%= it.selectedHost || '' %>" />
+    <input type="hidden" name="phoneName" value="<%= device.deviceName %>" />
+    <input type="hidden" name="blfPayload" value="" />
+  </form>
+
+  <!-- Full-height Physical Buttons Table -->
+  <%~ include('./device-buttons-table', { buttons }) %>
+</div>

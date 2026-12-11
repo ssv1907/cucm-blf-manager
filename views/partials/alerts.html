@@ -1,0 +1,32 @@
+<!-- views/partials/alerts.html -->
+<!-- Copyright 2026 Sergey Sergeev -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<% if (it.error) { %>
+<div data-alert-banner class="rounded-2xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 px-4 py-3.5 text-sm text-rose-700 dark:text-rose-300 flex items-start justify-between gap-3 transition-opacity duration-500 animate-fade-in">
+  <div class="flex items-start gap-3">
+    <svg class="w-5 h-5 text-rose-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+    </svg>
+    <span><%= it.error %></span>
+  </div>
+  <button type="button" data-dismiss-alert aria-label="Dismiss notification" class="text-rose-400 hover:text-rose-600 dark:hover:text-rose-200 transition-colors cursor-pointer shrink-0">
+    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+    </svg>
+  </button>
+</div>
+<% } %> <% if (it.success) { %>
+<div data-alert-banner data-auto-dismiss="5000" class="rounded-2xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-4 py-3.5 text-sm text-emerald-700 dark:text-emerald-300 flex items-start justify-between gap-3 transition-opacity duration-500 animate-fade-in">
+  <div class="flex items-start gap-3">
+    <svg class="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+    </svg>
+    <span><%= it.success %></span>
+  </div>
+  <button type="button" data-dismiss-alert aria-label="Dismiss notification" class="text-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-200 transition-colors cursor-pointer shrink-0">
+    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+    </svg>
+  </button>
+</div>
+<% } %>

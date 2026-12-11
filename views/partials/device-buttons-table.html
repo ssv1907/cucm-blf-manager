@@ -1,0 +1,129 @@
+<!-- views/partials/device-buttons-table.html -->
+<!-- Copyright 2026 Sergey Sergeev -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<% const buttons = Array.isArray(it.buttons) ? it.buttons : []; %>
+
+<% if (buttons.length === 0) { %>
+  <div class="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
+    This device has no configured buttons.
+  </div>
+<% } else { %>
+  <div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse text-xs">
+      <thead class="bg-slate-100/95 dark:bg-slate-800/95 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700/80">
+        <tr>
+          <th class="py-2.5 px-2 w-8 text-center"></th>
+          <th class="py-2.5 px-3 font-semibold w-14">#</th>
+          <th class="py-2.5 px-3 font-semibold w-44">Location</th>
+          <th class="py-2.5 px-3 font-semibold w-32">Type (Slot)</th>
+          <th class="py-2.5 px-3 font-semibold w-44">Number</th>
+          <th class="py-2.5 px-3 font-semibold">Label</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-200/70 dark:divide-slate-800/80">
+        <% buttons.forEach((btn) => { %>
+          <%
+            const feature = String(btn.feature || 'None');
+            const fLower = feature.toLowerCase();
+            const isLine = fLower.includes('line');
+            const isBlf = (fLower.includes('busy lamp') || fLower.includes('blf')) && btn.featureIndex !== null;
+            const isSpeedDial = fLower.includes('speed dial');
+            const isPhone = btn.locationKind
+              ? btn.locationKind === 'phone'
+              : btn.location === 'Phone' || btn.location === 'Телефон';
+            const dest = btn.details?.destination || '';
+            const label = btn.details?.label || '';
+            const isEmpty = btn.details ? Boolean(btn.details.isEmpty) : !isLine;
+          %>
+          <tr
+            <% if (isBlf) { %>
+              draggable="true"
+              data-blf-row
+              data-feature-index="<%= btn.featureIndex %>"
+              data-location="<%= btn.location %>"
+              data-location-kind="<%= btn.locationKind || (isPhone ? 'phone' : 'kem') %>"
+              data-screen="<%= btn.screen %>"
+              data-screen-number="<%= btn.screenNumber ?? (isPhone ? 0 : 1) %>"
+              data-local-index="<%= btn.localIndex %>"
+            <% } %>
+            class="transition-colors <%= isBlf ? 'hover:bg-indigo-50/40 dark:hover:bg-indigo-500/10' : 'bg-slate-50/40 dark:bg-slate-900/30' %>"
+          >
+            <td class="py-1.5 px-2 text-center">
+              <% if (isBlf) { %>
+                <span
+                  data-drag-handle
+                  title="Drag to swap with another BLF button"
+                  class="inline-flex items-center justify-center text-slate-400 hover:text-indigo-500 cursor-grab active:cursor-grabbing select-none font-bold"
+                >
+                  ⠿
+                </span>
+              <% } %>
+            </td>
+            <td class="py-1.5 px-3 font-mono font-semibold text-slate-700 dark:text-slate-300">
+              <%= btn.number %>
+            </td>
+            <td class="py-1.5 px-3 text-slate-600 dark:text-slate-300">
+              <% if (isPhone) { %>
+                <span>Phone (#<%= btn.localIndex %>)</span>
+              <% } else { %>
+                <span><%= btn.location %> • <%= btn.screen %> (#<%= btn.localIndex %>)</span>
+              <% } %>
+            </td>
+            <td class="py-1.5 px-3">
+              <% if (isLine) { %>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-200/60 dark:border-sky-500/20">
+                  <%= feature %>
+                </span>
+              <% } else if (isBlf) { %>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-500/20">
+                  BLF #<%= btn.featureIndex %>
+                </span>
+              <% } else if (isSpeedDial) { %>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-200/60 dark:border-amber-500/20">
+                  SD<%= btn.featureIndex ? ` #${btn.featureIndex}` : '' %>
+                </span>
+              <% } else { %>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+                  <%= feature %>
+                </span>
+              <% } %>
+            </td>
+            <td class="py-1.5 px-3 font-mono text-slate-800 dark:text-slate-200">
+              <% if (isBlf) { %>
+                <input
+                  type="text"
+                  readonly
+                  data-blf-input
+                  data-blf-dest
+                  value="<%= dest %>"
+                  placeholder="—"
+                  title="Double-click to edit"
+                  class="w-full rounded-lg border border-transparent bg-transparent px-2 py-1 text-xs font-mono text-slate-900 dark:text-white cursor-pointer focus:outline-none transition-all"
+                />
+              <% } else { %>
+                <span class="px-2"><%= dest || '—' %></span>
+              <% } %>
+            </td>
+            <td class="py-1.5 px-3 <%= isEmpty ? 'text-slate-400 dark:text-slate-500 italic' : 'text-slate-700 dark:text-slate-300' %>">
+              <% if (isBlf) { %>
+                <input
+                  type="text"
+                  readonly
+                  data-blf-input
+                  data-blf-label
+                  value="<%= label %>"
+                  maxlength="29"
+                  placeholder="Empty"
+                  title="Double-click to edit"
+                  class="w-full rounded-lg border border-transparent bg-transparent px-2 py-1 text-xs text-slate-900 dark:text-white placeholder:italic placeholder:text-slate-400 dark:placeholder:text-slate-500 cursor-pointer focus:outline-none transition-all"
+                />
+              <% } else { %>
+                <span class="px-2"><%= label || (isEmpty ? 'Empty' : '—') %></span>
+              <% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+<% } %>

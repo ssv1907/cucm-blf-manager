@@ -1,0 +1,131 @@
+<!-- views/partials/import-preview.html -->
+<!-- Copyright 2026 Sergey Sergeev -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<% const preview = it.importPreview; %>
+<section class="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/80 shadow-xs p-5 sm:p-6 space-y-4 animate-fade-in">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div>
+      <span class="text-xs font-medium text-slate-500 dark:text-slate-400">BLF update preview for device:</span>
+      <div class="flex items-center gap-2 mt-0.5 flex-wrap">
+        <span class="font-mono text-base font-bold text-slate-900 dark:text-white">
+          <%= preview.device.deviceName %>
+        </span>
+        <% if (preview.device.model) { %>
+          <span class="px-2 py-0.5 text-[11px] font-medium rounded-md bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-500/20">
+            <%= preview.device.model %>
+          </span>
+        <% } %>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3 flex-wrap">
+      <span class="px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">
+        To apply: <%= preview.preparedBlfCount %>
+      </span>
+
+      <a
+        href="/"
+        class="inline-flex items-center justify-center px-3.5 py-2 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/80 transition-colors"
+      >
+        Cancel
+      </a>
+
+      <% if (preview.preparedBlfCount > 0) { %>
+        <form action="/apply" method="POST">
+          <input type="hidden" name="host" value="<%= it.selectedHost %>" />
+          <button
+            type="submit"
+            class="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white text-sm font-semibold shadow-sm shadow-emerald-500/20 transition-all cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            <span>Apply to CUCM (<%= preview.preparedBlfCount %>)</span>
+          </button>
+        </form>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
+    <table class="w-full text-left border-collapse text-xs">
+      <thead class="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
+        <tr>
+          <th class="py-2.5 px-3 font-semibold w-14">#</th>
+          <th class="py-2.5 px-3 font-semibold w-40">Location</th>
+          <th class="py-2.5 px-3 font-semibold w-32">Type (Slot)</th>
+          <th class="py-2.5 px-3 font-semibold w-36">Number</th>
+          <th class="py-2.5 px-3 font-semibold">Label</th>
+          <th class="py-2.5 px-3 font-semibold">ASCII Label</th>
+          <th class="py-2.5 px-3 font-semibold w-32">Status</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-200/70 dark:divide-slate-800">
+        <% (preview.mappedRows || []).forEach((row) => { %>
+          <%
+            const feature = String(row.feature || 'None');
+            const fLower = feature.toLowerCase();
+            const isBlf = fLower.includes('busy lamp field') || fLower.includes('blf');
+            const isSpeedDial = !isBlf && fLower.includes('speed dial');
+            const isPhone = row.locationKind
+              ? row.locationKind === 'phone'
+              : row.location === 'Phone' || row.location === 'Телефон';
+            const excel = row.excel;
+            const willApply = isBlf && Boolean(excel?.blfDest) && row.featureIndex !== null;
+          %>
+          <tr class="<%= willApply ? 'bg-white dark:bg-slate-900/40' : 'bg-slate-50/70 dark:bg-slate-900/20 text-slate-500 dark:text-slate-400' %>">
+            <td class="py-2 px-3 font-mono font-semibold text-slate-700 dark:text-slate-300">
+              <%= row.number %>
+            </td>
+            <td class="py-2 px-3">
+              <% if (isPhone) { %>
+                <span>Phone (#<%= row.localIndex %>)</span>
+              <% } else { %>
+                <span><%= row.location %> • <%= row.screen %> (#<%= row.localIndex %>)</span>
+              <% } %>
+            </td>
+            <td class="py-2 px-3">
+              <% if (isBlf) { %>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-500/20">
+                  BLF<%= row.featureIndex ? ` #${row.featureIndex}` : '' %>
+                </span>
+              <% } else if (isSpeedDial) { %>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-200/60 dark:border-amber-500/20">
+                  SD<%= row.featureIndex ? ` #${row.featureIndex}` : '' %>
+                </span>
+              <% } else { %>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+                  <%= feature %>
+                </span>
+              <% } %>
+            </td>
+            <td class="py-2 px-3 font-mono text-slate-800 dark:text-slate-200">
+              <%= excel?.blfDest || '—' %>
+            </td>
+            <td class="py-2 px-3 text-slate-700 dark:text-slate-300">
+              <%= excel?.label || '—' %>
+            </td>
+            <td class="py-2 px-3 font-mono text-slate-600 dark:text-slate-400">
+              <%= excel?.asciiLabel || '—' %>
+            </td>
+            <td class="py-2 px-3">
+              <% if (willApply) { %>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                  Apply
+                </span>
+              <% } else if (isSpeedDial && excel?.blfDest) { %>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                  Speed Dial
+                </span>
+              <% } else { %>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+                  Skipped
+                </span>
+              <% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>

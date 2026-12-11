@@ -1,0 +1,24 @@
+<!-- views/pages/index.html -->
+<!-- Copyright 2026 Sergey Sergeev -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!DOCTYPE html>
+<html lang="en">
+  <%~ include('../partials/head', { title: 'CUCM BLF Manager', selectedHost: it.selectedHost }) %>
+
+  <body class="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased selection:bg-indigo-500/20 selection:text-indigo-600 dark:selection:text-indigo-300">
+    <%~ include('../partials/header', { selectedHost: it.selectedHost }) %>
+
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+      <%~ include('../partials/alerts', { error: it.error, success: it.success }) %>
+      <%~ include('../partials/omnibox', it) %>
+
+      <% if (it.importPreview) { %>
+        <%~ include('../partials/import-preview', it) %>
+      <% } else if (it.lineData) { %>
+        <%~ include('../partials/search-results', it) %>
+      <% } %>
+    </main>
+
+    <%~ include('../partials/footer') %>
+  </body>
+</html>
