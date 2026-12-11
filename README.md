@@ -1,6 +1,6 @@
-# CUCM BLF Manager
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache_2.0-blue?style=for-the-badge)](LICENSE) [![Node.js](https://img.shields.io/badge/Node.js-v26-brightgreen?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org)
 
-Web tool for inspecting and editing Cisco Unified Communications Manager (CUCM) **Busy Lamp Field (BLF)** button layouts across base phones and Key Expansion Modules (KEM).
+Web tool for inspecting and editing Cisco Unified Communications Manager (CUCM) **Busy Lamp Field (BLF)** button layouts across Cisco IP phones and Key Expansion Modules (KEM).
 
 ## Features
 
@@ -10,6 +10,14 @@ Web tool for inspecting and editing Cisco Unified Communications Manager (CUCM) 
 - **Excel round-trip**: export formatted `.xlsx` sheets (`Device`, `Button #`, `Number`, `Label`) and re-import them.
 - **Mandatory review step**: both inline edits (`/preview-inline`) and `.xlsx` uploads (`/upload`) open a full preview with Cyrillic-to-ASCII `asciiLabel` transliteration before writing to CUCM (`/apply`).
 - **Multi-cluster selector** driven by environment variables (`CUCM1`, `CUCM2`, ...).
+
+## Screenshots
+A maximum of five simple actions:
+<img width="1705" height="260" alt="step1" src="https://github.com/user-attachments/assets/dd31dd83-fb76-4543-bc3f-d7a844de66a1" />
+<img width="1693" height="883" alt="step2" src="https://github.com/user-attachments/assets/ff747da9-dec8-4a7f-911c-1e05c75eabf0" />
+<img width="1699" height="861" alt="step3" src="https://github.com/user-attachments/assets/e837df29-2594-4c9a-a397-3f6c55079dd7" />
+<img width="1691" height="911" alt="step4" src="https://github.com/user-attachments/assets/7928fef3-6f9b-47b7-8564-2a60fed5cd1f" />
+<img width="1702" height="330" alt="step5" src="https://github.com/user-attachments/assets/c884d70f-71ae-458e-abe7-233a6c828d10" />
 
 ## Requirements
 
@@ -54,7 +62,6 @@ CUCM2=cucm_pb_sj.example.com:SJ
 ```
 
 - `CUCM<N>` uses `<fqdn>:<label>`.
-- `SOAP_HEAD` and `RIS_HEAD` should match your CUCM AXL schema version (for example, `14.0` or `15.0`).
 - `SESSION_SECRET` is required when `NODE_ENV=production` (for example, `openssl rand -hex 32`).
 - `certs/` is reserved for a local CA bundle when testing `NODE_ENV=production` with `CA_BUNDLE_PATH`; certificate and key files are ignored by Git.
 
