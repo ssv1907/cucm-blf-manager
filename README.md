@@ -98,7 +98,7 @@ Terminate TLS in Nginx and proxy to `http://127.0.0.1:3006`:
 ```nginx
 server {
     listen 443 ssl;
-    server_name https://blfexample.com;
+    server_name https://blf.example.com;
 
     access_log /var/log/nginx/https://blf.example.com.access.log;
     error_log  /var/log/nginx/https://blf.example.com.error.log warn;
