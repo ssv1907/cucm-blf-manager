@@ -100,8 +100,8 @@ server {
     listen 443 ssl;
     server_name https://blf.example.com;
 
-    access_log /var/log/nginx/https://blf.example.com.access.log;
-    error_log  /var/log/nginx/https://blf.example.com.error.log warn;
+    access_log /var/log/nginx/blf.example.com.access.log;
+    error_log  /var/log/nginx/blf.example.com.error.log warn;
 
     client_max_body_size 5m;
 
