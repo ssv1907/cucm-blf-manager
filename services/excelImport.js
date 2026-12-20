@@ -3,10 +3,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import fs from 'node:fs/promises'
+import path from 'node:path'
 import zlib from 'node:zlib'
 import { XMLParser } from 'fast-xml-parser'
 import { translit } from './translit.js'
 import { logger } from './logger.js'
+
+const UPLOAD_ROOT_DIR = path.resolve('uploads')
 
 const HEADER_ALIASES = {
   button: ['button #', '№ кнопки'],
@@ -78,9 +81,7 @@ function unzipEntries(zipBuffer) {
  * @returns {number} Zero-based column index.
  */
 function columnLettersToIndex(cellRef) {
-  const letters = String(cellRef || '')
-    .replace(/[^A-Za-z]/g, '')
-    .toUpperCase()
+  const letters = String(cellRef || '').replace(/[^A-Za-z]/g, '').toUpperCase()
   let index = 0
   for (let i = 0; i < letters.length; i++) {
     index = index * 26 + (letters.charCodeAt(i) - 64)
@@ -121,13 +122,22 @@ function parseSharedStrings(xmlBuffer) {
   })
 }
 /**
- * Reads all rows from the first worksheet of an .xlsx file into a 2D array of cell strings.
+ * Reads all rows from the first worksheet of an uploaded .xlsx file inside the uploads directory.
  *
  * @param {string} filePath - Filesystem path to the uploaded temporary .xlsx file.
  * @returns {Promise<string[][]>} 2D array of worksheet cell values.
  */
 async function readWorkbookRows(filePath) {
-  const fileBuffer = await fs.readFile(filePath)
+  if (!filePath || typeof filePath !== 'string') {
+    throw new Error('Invalid upload file path')
+  }
+
+  const resolvedPath = path.resolve(filePath)
+  if (!resolvedPath.startsWith(`${UPLOAD_ROOT_DIR}${path.sep}`)) {
+    throw new Error('Access denied: uploaded file path escapes upload directory')
+  }
+
+  const fileBuffer = await fs.readFile(resolvedPath)
   const zipEntries = unzipEntries(fileBuffer)
   const sharedStrings = parseSharedStrings(zipEntries.get('xl/sharedStrings.xml'))
 
@@ -182,11 +192,7 @@ function detectColumns(rows) {
 
   for (let rowIdx = 0; rowIdx < maxScanRows; rowIdx++) {
     const candidateRow = Array.isArray(rows.at(rowIdx)) ? rows.at(rowIdx) : []
-    const normalized = candidateRow.map((cell) =>
-      String(cell ?? '')
-        .trim()
-        .toLowerCase(),
-    )
+    const normalized = candidateRow.map((cell) => String(cell ?? '').trim().toLowerCase())
 
     const button = normalized.findIndex((text) => HEADER_ALIASES.button.some((alias) => text.includes(alias)))
     const number = normalized.findIndex((text) => HEADER_ALIASES.number.some((alias) => text.includes(alias)))
