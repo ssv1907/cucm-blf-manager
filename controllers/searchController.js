@@ -138,6 +138,6 @@ export async function handleDeviceDetails(req, res) {
     })
   } catch (err) {
     logger.error(`Device details lookup failed for ${deviceName} on ${selectedHost}`, err)
-    res.status(500).type('text/plain').send(`Server error: ${err.message}`)
+    res.status(500).type('text/plain').send('Failed to load device details from CUCM. Check server logs for details.')
   }
 }
