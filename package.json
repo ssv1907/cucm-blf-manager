@@ -1,6 +1,6 @@
 {
   "name": "cucm-blf-manager",
-  "version": "2.0.0",
+  "version": "1.0.1",
   "description": "Unified Cisco CUCM BLF & Speed Dial export and import manager",
   "main": "server.js",
   "type": "module",

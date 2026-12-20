@@ -239,15 +239,21 @@ function collectFiles(dir, matchName) {
 }
 
 /**
- * Collects context keys passed to renderWorkspace() or res.render() across controllers.
+ * Collects context keys passed to renderWorkspace(), res.render(), or assigned to res.locals.
  *
  * @param {string} controllersDir - Path to controllers directory.
  * @returns {Set<string>} Known template context keys.
  */
 function collectControllerKeys(controllersDir) {
-  const keys = new Set(['title', 'csrfToken'])
-  const controllerFiles = collectFiles(controllersDir, (name) => name.endsWith('.js'))
+  const keys = new Set(['title'])
+  const serverCode = stripComments(fs.readFileSync(ENTRY_FILE, 'utf8'))
+  const localsRegex = /\bres\.locals\.([A-Za-z_$][\w$]*)\s*=/g
+  let localMatch = null
+  while ((localMatch = localsRegex.exec(serverCode)) !== null) {
+    keys.add(localMatch.at(1))
+  }
 
+  const controllerFiles = collectFiles(controllersDir, (name) => name.endsWith('.js'))
   for (const filePath of controllerFiles) {
     const ctrlCode = stripComments(fs.readFileSync(filePath, 'utf8'))
     const renderCallRegex = /(?:renderWorkspace|res\.render)\s*\([^,]+,\s*\{([\s\S]*?)\}\s*\)/g

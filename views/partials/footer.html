@@ -1,15 +1,22 @@
 <!-- views/partials/footer.html -->
 <!-- Copyright 2026 Sergey Sergeev -->
 <!-- SPDX-License-Identifier: Apache-2.0 -->
-<footer class="mt-auto border-t border-slate-200 dark:border-slate-800/80 bg-white/60 dark:bg-slate-900/40 backdrop-blur-md">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-    <div class="flex items-center gap-2">
-      <span class="font-semibold text-slate-700 dark:text-slate-300">CUCM BLF Manager</span>
-      <span>•</span>
-      <span>Busy Lamp Field and Speed Dial management</span>
-    </div>
+<footer class="mt-auto border-t border-slate-200/80 dark:border-slate-800/80 bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm">
+  <div class="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
     <div>
-      <span>© 2026 Sergey Sergeev</span>
+      &copy; <%= new Date().getFullYear() %>
+      <a href="https://github.com/ssv1907" target="_blank" rel="noopener noreferrer" class="font-medium text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">Development and Architecture: Sergey Sergeev</a>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <a href="https://www.apache.org/licenses/LICENSE-2.0.txt" target="_blank" rel="noopener noreferrer" class="inline-flex items-center overflow-hidden rounded-md text-[11px] font-mono border border-slate-300/80 dark:border-slate-700 shadow-2xs hover:opacity-90 transition-opacity" title="Apache License 2.0">
+        <span class="px-2 py-0.5 bg-slate-700 text-slate-100 dark:bg-slate-800 dark:text-slate-300">License</span>
+        <span class="px-2 py-0.5 bg-indigo-600 text-white font-semibold">Apache 2.0</span>
+      </a>
+
+      <% if (it.appVersion) { %>
+      <span class="font-mono">Release v<%= it.appVersion %></span>
+      <% } %>
     </div>
   </div>
 </footer>

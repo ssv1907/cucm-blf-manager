@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import crypto from 'node:crypto'
+import fs from 'node:fs'
 import express from 'express'
 import session from 'express-session'
 import multer from 'multer'
@@ -19,6 +20,9 @@ const HOST = process.env.BIND_HOST || '127.0.0.1'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const viewsDir = path.join(__dirname, 'views')
 const uploadDir = path.join(__dirname, 'uploads')
+
+const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8'))
+const APP_VERSION = String(pkg.version || '1.0.0')
 
 /**
  * Resolves the session signing secret and requires an explicit value in production.
@@ -54,7 +58,7 @@ function isValidCsrfToken(expected, actual) {
 }
 
 /**
- * Ensures each session holds a CSRF token and validates it on state-changing requests.
+ * Ensures each session holds a CSRF token, exposes shared locals, and validates tokens on state-changing requests.
  *
  * @param {import('express').Request} req - Express request object.
  * @param {import('express').Response} res - Express response object.
@@ -66,6 +70,7 @@ function csrfProtection(req, res, next) {
     req.session.csrfToken = crypto.randomBytes(32).toString('hex')
   }
   res.locals.csrfToken = req.session.csrfToken
+  res.locals.appVersion = APP_VERSION
 
   if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
     return next()
@@ -161,5 +166,5 @@ app.use((err, req, res, next) => {
 })
 
 app.listen(PORT, HOST, () => {
-  logger.info(`CUCM BLF Manager started on http://${HOST}:${PORT} [${IS_PRODUCTION ? 'production' : 'development'}]`)
+  logger.info(`CUCM BLF Manager v${APP_VERSION} started on http://${HOST}:${PORT} [${IS_PRODUCTION ? 'production' : 'development'}]`)
 })
