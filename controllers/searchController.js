@@ -9,21 +9,6 @@ import { logger } from '../services/logger.js'
 import { isValidDeviceName, resolveSelectedHost } from '../utils/validators.js'
 
 /**
- * Escapes HTML special characters to prevent XSS in inline HTML responses.
- *
- * @param {unknown} value - Input value to escape.
- * @returns {string} HTML-safe string.
- */
-function escapeHtml(value) {
-  return String(value ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;')
-}
-
-/**
  * Renders the unified home page with shared state for both Line Search and Excel Import flows.
  *
  * @param {import('express').Response} res - Express HTTP response object.
@@ -138,13 +123,13 @@ export async function handleDeviceDetails(req, res) {
   const deviceName = String(req.params.name || '').trim()
 
   if (!isValidDeviceName(deviceName)) {
-    return res.status(400).send('<div class="p-4 text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/10 rounded-2xl border border-rose-200 dark:border-rose-500/20 text-sm">Invalid device name</div>')
+    return res.status(400).type('text/plain').send('Invalid device name')
   }
 
   try {
     const details = await getDeviceButtons(selectedHost, deviceName)
     if (!details) {
-      return res.status(404).send('<div class="p-4 text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/10 rounded-2xl border border-amber-200 dark:border-amber-500/20 text-sm">Device details not found in CUCM</div>')
+      return res.status(404).type('text/plain').send('Device details not found in CUCM')
     }
 
     res.render('partials/device-details', {
@@ -153,7 +138,6 @@ export async function handleDeviceDetails(req, res) {
     })
   } catch (err) {
     logger.error(`Device details lookup failed for ${deviceName} on ${selectedHost}`, err)
-    const safeMessage = escapeHtml(err.message)
-    res.status(500).send(`<div class="p-4 text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/10 rounded-2xl border border-rose-200 dark:border-rose-500/20 text-sm">Server error: ${safeMessage}</div>`)
+    res.status(500).type('text/plain').send(`Server error: ${err.message}`)
   }
 }

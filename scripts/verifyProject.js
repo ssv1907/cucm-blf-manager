@@ -14,8 +14,7 @@ const VIEWS_DIR = path.join(ROOT_DIR, 'views')
 const CONTROLLERS_DIR = path.join(ROOT_DIR, 'controllers')
 
 /**
- * Strips single-line and multi-line comments from JavaScript source code
- * so JSDoc annotations like @param {import('...')} do not trigger false matches.
+ * Strips single-line and multi-line comments from JavaScript source code.
  *
  * @param {string} code - Raw JavaScript source text.
  * @returns {string} Source code without comments.
@@ -71,7 +70,7 @@ function parseExports(rawCode) {
 }
 
 /**
- * Extracts local relative ES imports from JS source code.
+ * Extracts local relative ES imports from JS source code without spanning across multiple import statements.
  *
  * @param {string} rawCode - JavaScript module source text.
  * @returns {Array<{ specifier: string, specifiers: Array<{ imported: string, local: string }>, namespace: boolean }>} Parsed imports.
@@ -79,7 +78,7 @@ function parseExports(rawCode) {
 function parseLocalImports(rawCode) {
   const code = stripComments(rawCode)
   const results = []
-  const importRegex = /^\s*import\s+([\s\S]*?)\s+from\s+['"](\.[^'"]+)['"]/gm
+  const importRegex = /^\s*import\s+((?:\*\s+as\s+[A-Za-z_$][\w$]*|\{[^}]*\}|[A-Za-z_$][\w$]*(?:\s*,\s*(?:\*\s+as\s+[A-Za-z_$][\w$]*|\{[^}]*\}))?))\s+from\s+['"](\.[^'"]+)['"]/gm
   let match = null
 
   while ((match = importRegex.exec(code)) !== null) {
@@ -246,7 +245,7 @@ function collectFiles(dir, matchName) {
  * @returns {Set<string>} Known template context keys.
  */
 function collectControllerKeys(controllersDir) {
-  const keys = new Set(['title'])
+  const keys = new Set(['title', 'csrfToken'])
   const controllerFiles = collectFiles(controllersDir, (name) => name.endsWith('.js'))
 
   for (const filePath of controllerFiles) {
@@ -267,13 +266,39 @@ function collectControllerKeys(controllersDir) {
 }
 
 /**
- * Verifies Eta template compilation, include paths, and it.* context keys.
+ * Extracts object literal keys or `it` passthrough from an include() call's second argument.
  *
- * @returns {{ checkedTemplates: number, errors: string[], warnings: string[] }} Eta audit report.
+ * @param {string} secondArg - Raw second argument string inside include(path, secondArg).
+ * @param {Set<string>} parentKeys - Context keys available in the calling template.
+ * @returns {Set<string>} Resolved keys passed into the included template.
+ */
+function parseIncludeProps(secondArg, parentKeys) {
+  const trimmed = String(secondArg || '').trim()
+  if (!trimmed) return new Set()
+  if (trimmed === 'it') return new Set(parentKeys)
+
+  const resolved = new Set()
+  if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+    const body = trimmed.slice(1, -1)
+    if (/\.\.\.\s*it\b/.test(body)) {
+      for (const k of parentKeys) resolved.add(k)
+    }
+    const propRegex = /\b([A-Za-z_$][\w$]*)\s*(?::|,|$)/g
+    let match = null
+    while ((match = propRegex.exec(body)) !== null) {
+      resolved.add(match.at(1))
+    }
+  }
+  return resolved
+}
+
+/**
+ * Verifies Eta template compilation, include paths, and strict it.* context propagation.
+ *
+ * @returns {{ checkedTemplates: number, errors: string[] }} Eta audit report.
  */
 function verifyEtaTemplates() {
   const errors = []
-  const warnings = []
   const templates = collectFiles(VIEWS_DIR, (name) => name.endsWith('.html'))
 
   const eta = new Eta({
@@ -283,6 +308,8 @@ function verifyEtaTemplates() {
   })
 
   const controllerKeys = collectControllerKeys(CONTROLLERS_DIR)
+  const templateCalls = new Map()
+  const includedTargets = new Set()
 
   for (const tplPath of templates) {
     const relTpl = path.relative(ROOT_DIR, tplPath)
@@ -294,16 +321,53 @@ function verifyEtaTemplates() {
       errors.push(`[ETA SYNTAX ERROR] ${relTpl}: ${err.message}`)
     }
 
-    const includeRegex = /include\(\s*['"]([^'"]+)['"]/g
+    const calls = []
+    const includeRegex = /include\(\s*['"]([^'"]+)['"]\s*(?:,\s*(\{[\s\S]*?\}|it))?\s*\)/g
     let incMatch = null
     while ((incMatch = includeRegex.exec(content)) !== null) {
       const incTarget = incMatch.at(1)
+      const secondArg = incMatch.at(2) || ''
       const withExt = incTarget.endsWith('.html') ? incTarget : `${incTarget}.html`
       const resolvedInc = path.resolve(path.dirname(tplPath), withExt)
+
       if (!fs.existsSync(resolvedInc)) {
         errors.push(`[ETA BROKEN INCLUDE] ${relTpl} includes "${incTarget}", but file was not found`)
+      } else {
+        includedTargets.add(resolvedInc)
+        calls.push({ target: resolvedInc, secondArg })
       }
     }
+    templateCalls.set(tplPath, calls)
+  }
+
+  // Propagate context keys from top-level rendered views down through include() calls
+  const availableKeysByTemplate = new Map()
+  for (const tplPath of templates) {
+    availableKeysByTemplate.set(tplPath, includedTargets.has(tplPath) ? new Set() : new Set(controllerKeys))
+  }
+
+  let changed = true
+  while (changed) {
+    changed = false
+    for (const [callerPath, calls] of templateCalls.entries()) {
+      const callerKeys = availableKeysByTemplate.get(callerPath)
+      for (const call of calls) {
+        const passedKeys = parseIncludeProps(call.secondArg, callerKeys)
+        const targetKeys = availableKeysByTemplate.get(call.target)
+        for (const key of passedKeys) {
+          if (!targetKeys.has(key)) {
+            targetKeys.add(key)
+            changed = true
+          }
+        }
+      }
+    }
+  }
+
+  for (const tplPath of templates) {
+    const relTpl = path.relative(ROOT_DIR, tplPath)
+    const content = fs.readFileSync(tplPath, 'utf8')
+    const allowedKeys = availableKeysByTemplate.get(tplPath)
 
     const itPropRegex = /\bit\.([A-Za-z_$][\w$]*)/g
     let propMatch = null
@@ -313,13 +377,13 @@ function verifyEtaTemplates() {
       if (seenProps.has(prop)) continue
       seenProps.add(prop)
 
-      if (!controllerKeys.has(prop)) {
-        warnings.push(`[ETA CONTEXT WARNING] ${relTpl} accesses "it.${prop}", not found in controllers/*.js render objects`)
+      if (!allowedKeys.has(prop)) {
+        errors.push(`[ETA CONTEXT ERROR] ${relTpl} accesses "it.${prop}", which is not passed by controllers or parent include()`)
       }
     }
   }
 
-  return { checkedTemplates: templates.length, errors, warnings }
+  return { checkedTemplates: templates.length, errors }
 }
 
 console.log('=== 1. Module import/export graph from server.js ===')
@@ -334,13 +398,6 @@ const etaReport = verifyEtaTemplates()
 console.log(`Checked templates: ${etaReport.checkedTemplates}`)
 
 const allErrors = [...graphReport.errors, ...etaReport.errors]
-
-if (etaReport.warnings.length > 0) {
-  console.log('\nWarnings (verify local include props):')
-  for (const warn of etaReport.warnings) {
-    console.warn(`  ⚠ ${warn}`)
-  }
-}
 
 if (allErrors.length > 0) {
   console.error('\nERRORS FOUND:')

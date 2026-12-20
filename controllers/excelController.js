@@ -84,7 +84,7 @@ export async function handleExcelUpload(req, res) {
       })
     }
 
-    const excelRows = parseXlsx(filePath)
+    const excelRows = await parseXlsx(filePath)
     removeTempFile(filePath)
 
     if (excelRows.length === 0) {

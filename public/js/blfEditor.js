@@ -6,6 +6,20 @@ import { sortPanelBlfRows } from './blfSort.js'
 import { initBlfCellInteractions } from './blfDragDrop.js'
 
 /**
+ * Renders a safe plain-text error banner inside a device container using DOM textContent.
+ *
+ * @param {HTMLElement} container - Target device details container.
+ * @param {string} message - Error text to display safely.
+ * @returns {void}
+ */
+function renderDeviceError(container, message) {
+  const box = document.createElement('div')
+  box.className = 'mt-3 p-4 text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/10 rounded-2xl border border-rose-200 dark:border-rose-500/20 text-sm'
+  box.textContent = message
+  container.replaceChildren(box)
+}
+
+/**
  * Serializes all BLF rows from the editor and submits them to POST /preview-inline.
  *
  * @param {HTMLElement} editorRoot - Root element with [data-blf-editor].
@@ -60,7 +74,15 @@ export function initBlfEditor(omniboxApi) {
       try {
         const url = `/device-details/${encodeURIComponent(deviceName)}?host=${encodeURIComponent(host)}`
         const response = await fetch(url)
-        container.innerHTML = await response.text()
+        const payload = await response.text()
+
+        if (!response.ok) {
+          renderDeviceError(container, payload || `HTTP ${response.status}`)
+          loadBtn.innerHTML = '<span>Buttons</span>'
+          return
+        }
+
+        container.innerHTML = payload
 
         allCards.forEach((card) => {
           if (card.getAttribute('data-device-card') !== deviceName) {
@@ -71,7 +93,7 @@ export function initBlfEditor(omniboxApi) {
         loadBtn.innerHTML = '<span>Exit</span>'
         loadBtn.classList.add('border-rose-300', 'dark:border-rose-500/40', 'text-rose-600', 'dark:text-rose-400')
       } catch (err) {
-        container.innerHTML = `<div class="mt-3 p-3 rounded-xl bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 text-xs">Network error: ${err.message}</div>`
+        renderDeviceError(container, `Network error: ${err.message}`)
         loadBtn.innerHTML = '<span>Buttons</span>'
       } finally {
         loadBtn.disabled = false

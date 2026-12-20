@@ -134,6 +134,8 @@ pm2 save
 
 Exported `.xlsx` files keep vertical `Device` / `Screen` layout markers and use `Button #`, `Number`, and `Label` headers. On upload, rows are matched sequentially to BLF and Speed Dial buttons; only BLF slots with a non-empty `Number` are written to CUCM.
 
+- **Drag & drop onto the top search bar**: if the filename includes a `SEP...` device name (for example, `SEP001122334455-2026-12-20.xlsx`), the target device is detected automatically and the preview opens immediately; otherwise, an inline **Target device** input appears so you can enter the device name manually.
+
 ## License
 
 Apache-2.0

@@ -29,8 +29,6 @@ export function initOmnibox() {
   const cancelUploadBtn = document.getElementById('cancelUploadBtn')
   const xlsxInput = document.getElementById('xlsxFile')
   const selectedFileName = document.getElementById('selectedFileName')
-  const detectedDeviceBadge = document.getElementById('detectedDeviceBadge')
-  const manualPhoneWrapper = document.getElementById('manualPhoneWrapper')
   const phoneNameInput = document.getElementById('phoneName')
 
   let presetPhoneName = ''
@@ -45,7 +43,8 @@ export function initOmnibox() {
   })
 
   /**
-   * Switches the omnibox into Excel Import mode for the selected File object.
+   * Submits the selected .xlsx immediately if target SEP is known,
+   * or displays a compact inline device prompt when dropped without a SEP name.
    *
    * @param {File} file - Selected .xlsx File object.
    * @returns {void}
@@ -58,29 +57,25 @@ export function initOmnibox() {
       uploadHostHidden.value = omniboxHost.value
     }
 
-    if (selectedFileName) {
-      selectedFileName.textContent = file.name
-    }
-
     const detectedSep = presetPhoneName || extractSepFromFileName(file.name)
     if (detectedSep) {
       if (phoneNameInput) phoneNameInput.value = detectedSep
-      if (detectedDeviceBadge) {
-        detectedDeviceBadge.textContent = detectedSep
-        detectedDeviceBadge.classList.remove('hidden')
-      }
-      if (manualPhoneWrapper) manualPhoneWrapper.classList.add('hidden')
-    } else {
-      if (phoneNameInput) phoneNameInput.value = ''
-      if (detectedDeviceBadge) detectedDeviceBadge.classList.add('hidden')
-      if (manualPhoneWrapper) manualPhoneWrapper.classList.remove('hidden')
+      uploadForm.submit()
+      return
+    }
+
+    if (selectedFileName) {
+      selectedFileName.textContent = file.name
+    }
+    if (phoneNameInput) {
+      phoneNameInput.value = ''
     }
 
     searchForm.classList.add('hidden')
     uploadForm.classList.remove('hidden')
     uploadForm.classList.add('flex')
 
-    if (!detectedSep && phoneNameInput) {
+    if (phoneNameInput) {
       phoneNameInput.focus()
     }
   }
