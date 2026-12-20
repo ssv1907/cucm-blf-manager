@@ -2,6 +2,7 @@
 // Copyright 2026 Sergey Sergeev
 // SPDX-License-Identifier: Apache-2.0
 
+import crypto from 'node:crypto'
 import express from 'express'
 import session from 'express-session'
 import multer from 'multer'
@@ -9,7 +10,7 @@ import { Eta } from 'eta'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { IS_PRODUCTION } from './config/cucm.js'
-import { initUploadDir } from './utils/fileHelper.js'
+import { initUploadDir, removeTempFile } from './utils/fileHelper.js'
 import { logger } from './services/logger.js'
 import * as blfCtrl from './controllers/blfController.js'
 
@@ -33,6 +34,59 @@ function resolveSessionSecret() {
   return 'cucm-blf-manager-dev-secret'
 }
 
+/**
+ * Constant-time string comparison for CSRF tokens.
+ *
+ * @param {string} expected - Expected token from session.
+ * @param {string} actual - Submitted token from request.
+ * @returns {boolean} True when both tokens are non-empty and match.
+ */
+function isValidCsrfToken(expected, actual) {
+  if (!expected || !actual || typeof expected !== 'string' || typeof actual !== 'string') {
+    return false
+  }
+  const bufExpected = Buffer.from(expected, 'utf8')
+  const bufActual = Buffer.from(actual, 'utf8')
+  if (bufExpected.length !== bufActual.length) {
+    return false
+  }
+  return crypto.timingSafeEqual(bufExpected, bufActual)
+}
+
+/**
+ * Ensures each session holds a CSRF token and validates it on state-changing requests.
+ *
+ * @param {import('express').Request} req - Express request object.
+ * @param {import('express').Response} res - Express response object.
+ * @param {import('express').NextFunction} next - Next middleware callback.
+ * @returns {void}
+ */
+function csrfProtection(req, res, next) {
+  if (!req.session.csrfToken) {
+    req.session.csrfToken = crypto.randomBytes(32).toString('hex')
+  }
+  res.locals.csrfToken = req.session.csrfToken
+
+  if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
+    return next()
+  }
+
+  const submittedToken = String(req.body?._csrf || req.get('x-csrf-token') || '')
+  if (!isValidCsrfToken(req.session.csrfToken, submittedToken)) {
+    if (req.file?.path) {
+      removeTempFile(req.file.path)
+    }
+    logger.warn('CSRF token validation failed', {
+      clientIp: req.ip,
+      method: req.method,
+      path: req.originalUrl,
+    })
+    return res.status(403).send('Invalid or expired CSRF token. Refresh the page and try again.')
+  }
+
+  return next()
+}
+
 // Ensure upload directory exists and purge stale files on startup
 initUploadDir(uploadDir)
 
@@ -53,7 +107,7 @@ const eta = new Eta({
 app.engine('html', (filePath, options, callback) => {
   try {
     const relativePath = path.relative(viewsDir, filePath)
-    const rendered = eta.render(relativePath, options)
+    const rendered = eta.render(relativePath, { ...options._locals, ...options })
     callback(null, rendered)
   } catch (err) {
     callback(err)
@@ -91,14 +145,14 @@ const upload = multer({
 
 // --- ROUTES ---
 
-app.get('/', blfCtrl.renderIndex)
-app.post('/preview-inline', blfCtrl.handleInlinePreview)
-app.get('/api/suggest', blfCtrl.handleLineSuggest)
-app.post('/search', blfCtrl.handleLineSearch)
-app.get('/device-details/:name', blfCtrl.handleDeviceDetails)
-app.get('/download-excel/:name', blfCtrl.handleExcelExport)
-app.post('/upload', upload.single('xlsxFile'), blfCtrl.handleExcelUpload)
-app.post('/apply', blfCtrl.handleApplyBlf)
+app.get('/', csrfProtection, blfCtrl.renderIndex)
+app.get('/api/suggest', csrfProtection, blfCtrl.handleLineSuggest)
+app.get('/device-details/:name', csrfProtection, blfCtrl.handleDeviceDetails)
+app.get('/download-excel/:name', csrfProtection, blfCtrl.handleExcelExport)
+app.post('/preview-inline', csrfProtection, blfCtrl.handleInlinePreview)
+app.post('/search', csrfProtection, blfCtrl.handleLineSearch)
+app.post('/upload', upload.single('xlsxFile'), csrfProtection, blfCtrl.handleExcelUpload)
+app.post('/apply', csrfProtection, blfCtrl.handleApplyBlf)
 
 // Global Multer and Express error handler
 app.use((err, req, res, next) => {

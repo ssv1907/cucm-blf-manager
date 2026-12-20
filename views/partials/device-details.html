@@ -74,6 +74,7 @@
 
   <!-- Hidden form to POST inline changes into standard Verification / Preview screen -->
   <form data-inline-preview-form action="/preview-inline" method="POST" class="hidden">
+    <input type="hidden" name="_csrf" value="<%= it.csrfToken || '' %>" />
     <input type="hidden" name="host" value="<%= it.selectedHost || '' %>" />
     <input type="hidden" name="phoneName" value="<%= device.deviceName %>" />
     <input type="hidden" name="blfPayload" value="" />

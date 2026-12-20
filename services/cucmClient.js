@@ -4,11 +4,14 @@
 
 import https from 'node:https'
 import fs from 'node:fs'
+import path from 'node:path'
 import { XMLParser } from 'fast-xml-parser'
 import { AXL_LOGIN, AXL_PASSWORD, SOAP_HEAD, RIS_HEAD, IS_PRODUCTION, CA_BUNDLE_PATH, DEBUG_SOAP } from '../config/cucm.js'
 import { logger } from './logger.js'
 
 const SOAP_TAIL = '</soapenv:Body></soapenv:Envelope>'
+const LOCAL_CERTS_DIR = path.resolve('certs')
+const CERT_EXTENSIONS = new Set(['.pem', '.crt', '.cer'])
 
 const ARRAY_TAGS = new Set(['row', 'line', 'item', 'addOnModule', 'button', 'busyLampField', 'speeddial'])
 
@@ -22,13 +25,38 @@ const xmlParser = new XMLParser({
 })
 
 /**
- * Creates an HTTPS agent configured with system CA certificates in production
- * and relaxed self-signed certificate checks in development.
+ * Reads all PEM/CRT/CER certificate files from the local ./certs directory for development use.
+ *
+ * @returns {Buffer[]} Array of certificate file buffers.
+ */
+function loadLocalDevCerts() {
+  if (!fs.existsSync(LOCAL_CERTS_DIR)) return []
+
+  return fs
+    .readdirSync(LOCAL_CERTS_DIR, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && CERT_EXTENSIONS.has(path.extname(entry.name).toLowerCase()))
+    .map((entry) => fs.readFileSync(path.join(LOCAL_CERTS_DIR, entry.name)))
+}
+
+/**
+ * Creates an HTTPS agent with strict TLS verification.
+ * In development, automatically loads all certificates from ./certs if present;
+ * otherwise falls back to CA_BUNDLE_PATH or Node.js default trust store.
  *
  * @returns {https.Agent} Configured Node.js HTTPS agent.
  */
 function createHttpsAgent() {
-  if (IS_PRODUCTION && fs.existsSync(CA_BUNDLE_PATH)) {
+  if (!IS_PRODUCTION) {
+    const localCerts = loadLocalDevCerts()
+    if (localCerts.length > 0) {
+      return new https.Agent({
+        ca: localCerts,
+        rejectUnauthorized: true,
+      })
+    }
+  }
+
+  if (CA_BUNDLE_PATH && fs.existsSync(CA_BUNDLE_PATH)) {
     return new https.Agent({
       ca: fs.readFileSync(CA_BUNDLE_PATH),
       rejectUnauthorized: true,
@@ -36,7 +64,7 @@ function createHttpsAgent() {
   }
 
   return new https.Agent({
-    rejectUnauthorized: false,
+    rejectUnauthorized: true,
   })
 }
 
@@ -137,7 +165,6 @@ function sendSoapRequest({ host, path, soapAction, envelope }) {
 
 /**
  * Executes an AXL SOAP request against /axl/ on port 8443.
- * Accepts a complete SOAP envelope (host, envelopeXml).
  *
  * @param {string} host - FQDN of the CUCM server.
  * @param {string} envelopeXml - Complete SOAP XML envelope.
@@ -161,7 +188,6 @@ export async function axlRequest(host, envelopeXml) {
 
 /**
  * Executes a RISPort SOAP request for real-time device registration status on port 8443.
- * Accepts a complete SOAP envelope (host, envelopeXml).
  *
  * @param {string} host - FQDN of the CUCM server.
  * @param {string} envelopeXml - Complete RISPort SOAP XML envelope.

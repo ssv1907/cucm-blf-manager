@@ -32,6 +32,7 @@
 
       <% if (preview.preparedBlfCount > 0) { %>
         <form action="/apply" method="POST">
+          <input type="hidden" name="_csrf" value="<%= it.csrfToken || '' %>" />
           <input type="hidden" name="host" value="<%= it.selectedHost %>" />
           <button
             type="submit"
