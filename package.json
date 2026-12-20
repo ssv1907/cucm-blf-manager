@@ -19,7 +19,7 @@
   "license": "Apache-2.0",
   "dependencies": {
     "eta": "^4.6.0",
-    "excel4node": "^1.8.2",
+    "excel4node": "^2.0.0",
     "express": "^5.2.1",
     "express-session": "^1.18.2",
     "fast-xml-parser": "^5.5.0",
