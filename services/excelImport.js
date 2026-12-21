@@ -19,6 +19,7 @@ const HEADER_ALIASES = {
 
 const xmlParser = new XMLParser({
   ignoreAttributes: false,
+  parseTagValue: false,
   attributeNamePrefix: '@_',
   trimValues: false,
   isArray: (tagName) => tagName === 'si' || tagName === 'r' || tagName === 'row' || tagName === 'c',
